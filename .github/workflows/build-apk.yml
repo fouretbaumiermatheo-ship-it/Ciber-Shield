@@ -25,14 +25,28 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -q CyberShieldAntivirus-projet-Android.zip -d project
+          unzip -q CyberShieldAntivirus-projet-Android.zip -d extracted
+
+      - name: Find Android project
+        run: |
+          FILE=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+
+          if [ -z "$FILE" ]; then
+            echo "ERROR: Gradle settings file not found."
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR="${FILE%/*}"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project found: $PROJECT_DIR"
 
       - name: Build APK
-        run: gradle -p project assembleDebug
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: CyberShield-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           
